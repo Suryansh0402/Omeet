@@ -30,6 +30,9 @@ jobs:
       - name: Build TypeScript Backend
         run: npm run build
 
+      - name: Test authentication
+        run: npm test
+
   frontend-checks:
     name: Frontend Build & Typecheck
     runs-on: ubuntu-latest

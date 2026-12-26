@@ -1,3 +1,4 @@
+import { chatFetch } from "../../lib/chatSession";
 import { API_BASE_URL } from "../../lib/api";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -126,7 +127,7 @@ export default function HomePeopleView() {
 
     try {
       // 1. Get or create 1-on-1 personal conversation
-      const convRes = await fetch(`${API_BASE_URL}/api/friends/chat/${friend.id}`, {
+      const convRes = await chatFetch(`${API_BASE_URL}/api/friends/chat/${friend.id}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-user-id": user.id },
       });
@@ -136,7 +137,7 @@ export default function HomePeopleView() {
       setActiveConvId(convId);
 
       // 2. Load latest 20 messages for this conversation
-      const msgRes = await fetch(`${API_BASE_URL}/api/personal/conversations/${convId}/messages?limit=20`, {
+      const msgRes = await chatFetch(`${API_BASE_URL}/api/personal/conversations/${convId}/messages?limit=20`, {
         headers: { "x-user-id": user.id },
       });
       if (msgRes.ok) {
@@ -164,7 +165,7 @@ export default function HomePeopleView() {
 
     try {
       setIsLoadingMore(true);
-      const res = await fetch(
+      const res = await chatFetch(
         `${API_BASE_URL}/api/personal/conversations/${activeConvId}/messages?limit=20&before_seq=${oldestSeq}`,
         {
           headers: { "x-user-id": user.id },
@@ -206,7 +207,7 @@ export default function HomePeopleView() {
       if (maxSeq === 0) return;
 
       try {
-        const res = await fetch(
+        const res = await chatFetch(
           `${API_BASE_URL}/api/personal/conversations/${activeConvId}/messages?since_seq=${maxSeq}`,
           { headers: { "x-user-id": user.id } }
         );
@@ -251,7 +252,7 @@ export default function HomePeopleView() {
 
     try {
       setIsSending(true);
-      const res = await fetch(`${API_BASE_URL}/api/personal/conversations/${activeConvId}/messages`, {
+      const res = await chatFetch(`${API_BASE_URL}/api/personal/conversations/${activeConvId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-user-id": user.id },
         body: JSON.stringify({ content: textToSend, messageType: "TEXT" }),

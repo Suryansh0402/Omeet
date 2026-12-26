@@ -118,7 +118,7 @@ function SearchBar() {
   const hasResults = results.length > 0;
 
   return (
-    <div ref={containerRef} className="relative w-72 lg:w-80">
+    <div ref={containerRef} className="workspace-search relative w-72 lg:w-80">
       <label className="flex items-center rounded-[5px] border border-[#D8D4CB] bg-[#EDE9DF] px-3 py-1.5 transition-colors focus-within:border-[#4963C8] focus-within:bg-white focus-within:ring-1 focus-within:ring-[#4963C8]/40">
         <span className="sr-only">Search registered people by name or username</span>
         <Search className="mr-2 h-3.5 w-3.5 text-[#7E7C77] shrink-0" />

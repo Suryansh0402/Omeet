@@ -1,8 +1,18 @@
+import { issueSession, requireSession, revokeSession } from "../session";
 import { Router, Request, Response } from "express";
 import { query } from "../db";
 import { OAuth2Client } from "google-auth-library";
 
 const router = Router();
+router.post("/logout", requireSession, async (_req, res, next) => {
+  try {
+    await revokeSession(res.locals.tokenHash);
+    res.sendStatus(204);
+  } catch (error) {
+    next(error);
+  }
+});
+
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 // Reserved system handles that cannot be registered
@@ -80,36 +90,36 @@ router.get("/check-username", async (req: Request, res: Response) => {
   }
 });
 
+async function verifiedProfile(req: Request, res: Response) {
+  const audience = process.env.GOOGLE_CLIENT_ID;
+  if (!audience) {
+    res.status(503).json({ error: "Google login is unavailable" });
+    return;
+  }
+  const idToken = req.body?.idToken;
+  if (typeof idToken === "string" && idToken) {
+    try {
+      const ticket = await googleClient.verifyIdToken({ idToken, audience });
+      const profile = ticket.getPayload();
+      if (profile?.sub && profile.email && profile.email_verified === true) {
+        return { ...profile, email: profile.email };
+      }
+    } catch {
+      // Never log credentials or trust a client-supplied identity.
+    }
+  }
+  res.status(401).json({ error: "Please sign in again with Google." });
+}
+
 /**
  * POST /api/users/google-auth
  * Signs in user with Google. Returns existing user or creates draft user if new.
  */
 router.post("/google-auth", async (req: Request, res: Response) => {
   try {
-    let { googleId, email, name, avatarUrl, idToken, isNewAccount } = req.body;
-
-    // If real Google ID token is provided, verify it cryptographically
-    if (idToken) {
-      try {
-        const ticket = await googleClient.verifyIdToken({
-          idToken,
-          audience: process.env.GOOGLE_CLIENT_ID,
-        });
-        const payload = ticket.getPayload();
-        if (payload) {
-          googleId = payload.sub;
-          email = payload.email;
-          name = payload.name || name;
-          avatarUrl = payload.picture || avatarUrl;
-        }
-      } catch (tokenErr) {
-        console.warn("Could not verify Google ID token with library, using body values:", tokenErr);
-      }
-    }
-
-    if (!googleId || !email) {
-      return res.status(400).json({ error: "Missing required Google auth parameters" });
-    }
+    const profile = await verifiedProfile(req, res);
+    if (!profile) return;
+    const { sub: googleId, email, name, picture: avatarUrl } = profile;
 
     // Check if user already exists
     const existing = await query(
@@ -120,6 +130,7 @@ router.post("/google-auth", async (req: Request, res: Response) => {
     // If user already exists with this Google account or Gmail, always return existing account!
     if (existing.rows.length > 0) {
       const user = existing.rows[0];
+      if (user.google_id !== googleId) return res.status(409).json({ error: "Account mismatch" });
       const initials = (user.name || "Google User")
         .split(" ")
         .map((n: string) => n[0])
@@ -128,6 +139,7 @@ router.post("/google-auth", async (req: Request, res: Response) => {
         .toUpperCase();
 
       return res.status(200).json({
+        sessionToken: user.is_onboarded ? await issueSession(user.id) : undefined,
         user: {
           id: user.id,
           googleId: user.google_id,
@@ -189,10 +201,10 @@ router.post("/google-auth", async (req: Request, res: Response) => {
       )
       VALUES ($1, $2, $3, $4, $5, $6, FALSE, NOW(), NOW())
       ON CONFLICT (email) DO UPDATE SET
-        google_id = EXCLUDED.google_id,
         name = EXCLUDED.name,
         avatar_url = COALESCE(EXCLUDED.avatar_url, users.avatar_url),
         updated_at = NOW()
+      WHERE users.google_id = EXCLUDED.google_id AND users.is_onboarded IS NOT TRUE
       RETURNING *;
       `,
       [googleId, email, chosenUsername, name || "Google User", fallbackAvatar, detectedTimezone]
@@ -235,7 +247,10 @@ router.post("/google-auth", async (req: Request, res: Response) => {
  */
 router.post("/onboard", async (req: Request, res: Response) => {
   try {
-    const { googleId, email, username, name, avatarUrl, phone, bio, gender, timezone } = req.body;
+    const profile = await verifiedProfile(req, res);
+    if (!profile) return;
+    const { sub: googleId, email } = profile;
+    const { username, name, avatarUrl, phone, bio, gender, timezone } = req.body;
 
     if (!googleId || !email || !username || !name) {
       return res.status(400).json({
@@ -250,6 +265,7 @@ router.post("/onboard", async (req: Request, res: Response) => {
     );
     if (alreadyOnboarded.rows.length > 0) {
       const user = alreadyOnboarded.rows[0];
+      if (user.google_id !== googleId) return res.status(409).json({ error: "Account mismatch" });
       return res.status(200).json({
         user: {
           id: user.id,
@@ -270,6 +286,7 @@ router.post("/onboard", async (req: Request, res: Response) => {
           timezone: user.timezone,
           isOnboarded: true,
         },
+        sessionToken: await issueSession(user.id),
         message: "You already have an active account with this email.",
       });
     }
@@ -335,9 +352,11 @@ router.post("/onboard", async (req: Request, res: Response) => {
     ]);
 
     const saved = result.rows[0];
+    if (!saved) return res.status(409).json({ error: "Account changed. Please sign in again." });
 
     return res.status(201).json({
       success: true,
+      sessionToken: await issueSession(saved.id),
       user: {
         id: saved.id,
         googleId: saved.google_id,

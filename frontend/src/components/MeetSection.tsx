@@ -28,7 +28,7 @@ function MeetSection() {
           <button
             type="button"
             onClick={() => setIsCreateModalOpen(true)}
-            className="mt-5 inline-flex items-center justify-center gap-1.5 rounded-[6px] bg-gradient-to-r from-[#3B82F6] to-[#2563EB] hover:from-[#2563EB] hover:to-[#1D4ED8] px-3.5 py-2 text-xs font-medium text-white transition-all shadow-xs"
+            className="mt-5 inline-flex items-center justify-center gap-1.5 rounded-[6px] bg-[#155744] hover:bg-[#103f34] px-3.5 py-2 text-xs font-medium text-white transition-all shadow-xs"
           >
             <Video className="h-3.5 w-3.5" />
             Create Open Meeting

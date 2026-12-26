@@ -17,7 +17,7 @@ function OrganizationCarousel({ organizations, isLoading }: OrganizationCarousel
   return (
     <section className="rounded-[10px] border border-[#E2E8F0] bg-gradient-to-br from-white via-white to-[#F0FDFA]/40 p-5 shadow-xs">
       {/* Header row */}
-      <div className="flex items-start justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
             Workspaces
@@ -39,7 +39,7 @@ function OrganizationCarousel({ organizations, isLoading }: OrganizationCarousel
           <button
             type="button"
             onClick={() => navigate("/create-organization")}
-            className="flex items-center gap-1.5 rounded-[6px] bg-gradient-to-r from-[#0D9488] to-[#0284C7] hover:from-[#0F766E] hover:to-[#0369A1] text-white px-3.5 py-1.5 text-xs font-medium transition-all shadow-xs"
+            className="flex items-center gap-1.5 rounded-[6px] bg-[#155744] hover:bg-[#103f34] text-white px-3.5 py-1.5 text-xs font-medium transition-all shadow-xs"
           >
             <Plus className="h-3.5 w-3.5" />
             Create Workspace
@@ -69,7 +69,7 @@ function OrganizationCarousel({ organizations, isLoading }: OrganizationCarousel
           <p className="mt-1 text-xs text-[#64748B] max-w-sm mx-auto">
             You are not currently part of any workspace. Join using an invitation code shared by your team, or establish your own.
           </p>
-          <div className="mt-4 flex items-center justify-center gap-2.5">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
             <button
               type="button"
               onClick={() => setIsJoinOpen(true)}
@@ -80,7 +80,7 @@ function OrganizationCarousel({ organizations, isLoading }: OrganizationCarousel
             <button
               type="button"
               onClick={() => navigate("/create-organization")}
-              className="rounded-[6px] bg-gradient-to-r from-[#0D9488] to-[#0284C7] hover:from-[#0F766E] hover:to-[#0369A1] text-white px-3.5 py-1.5 text-xs font-medium transition-all shadow-xs"
+              className="rounded-[6px] bg-[#155744] hover:bg-[#103f34] text-white px-3.5 py-1.5 text-xs font-medium transition-all shadow-xs"
             >
               Create Workspace
             </button>

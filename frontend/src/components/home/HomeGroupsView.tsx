@@ -1,3 +1,4 @@
+import { chatFetch } from "../../lib/chatSession";
 import { API_BASE_URL } from "../../lib/api";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useAuth } from "../../context/AuthContext";
@@ -84,7 +85,7 @@ export default function HomeGroupsView() {
     if (!user?.id) return;
     try {
       setIsLoadingGroups(true);
-      const res = await fetch(`${API_BASE_URL}/api/personal/conversations`, {
+      const res = await chatFetch(`${API_BASE_URL}/api/personal/conversations`, {
         headers: { "x-user-id": user.id },
       });
       if (res.ok) {
@@ -112,7 +113,7 @@ export default function HomeGroupsView() {
     setIsLoadingMessages(true);
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/personal/conversations/${group.id}/messages?limit=20`, {
+      const res = await chatFetch(`${API_BASE_URL}/api/personal/conversations/${group.id}/messages?limit=20`, {
         headers: { "x-user-id": user.id },
       });
       if (res.ok) {
@@ -140,7 +141,7 @@ export default function HomeGroupsView() {
 
     try {
       setIsLoadingMore(true);
-      const res = await fetch(
+      const res = await chatFetch(
         `${API_BASE_URL}/api/personal/conversations/${selectedGroup.id}/messages?limit=20&before_seq=${oldestSeq}`,
         {
           headers: { "x-user-id": user.id },
@@ -181,7 +182,7 @@ export default function HomeGroupsView() {
       if (maxSeq === 0) return;
 
       try {
-        const res = await fetch(
+        const res = await chatFetch(
           `${API_BASE_URL}/api/personal/conversations/${selectedGroup.id}/messages?since_seq=${maxSeq}`,
           { headers: { "x-user-id": user.id } }
         );
@@ -226,7 +227,7 @@ export default function HomeGroupsView() {
 
     try {
       setIsSending(true);
-      const res = await fetch(`${API_BASE_URL}/api/personal/conversations/${selectedGroup.id}/messages`, {
+      const res = await chatFetch(`${API_BASE_URL}/api/personal/conversations/${selectedGroup.id}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-user-id": user.id },
         body: JSON.stringify({ content: textToSend, messageType: "TEXT" }),
@@ -267,7 +268,7 @@ export default function HomeGroupsView() {
 
     try {
       setIsCreatingGroup(true);
-      const res = await fetch(`${API_BASE_URL}/api/personal/groups`, {
+      const res = await chatFetch(`${API_BASE_URL}/api/personal/groups`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-user-id": user.id },
         body: JSON.stringify({
@@ -303,7 +304,7 @@ export default function HomeGroupsView() {
     setIsGroupInfoOpen(true);
     setIsLoadingDetails(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/personal/groups/${selectedGroup.id}/details`, {
+      const res = await chatFetch(`${API_BASE_URL}/api/personal/groups/${selectedGroup.id}/details`, {
         headers: { "x-user-id": user.id },
       });
       if (res.ok) {
@@ -321,7 +322,7 @@ export default function HomeGroupsView() {
   const handleAddMember = async (targetUserId: string) => {
     if (!selectedGroup || !user?.id) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/api/personal/groups/${selectedGroup.id}/participants`, {
+      const res = await chatFetch(`${API_BASE_URL}/api/personal/groups/${selectedGroup.id}/participants`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-user-id": user.id },
         body: JSON.stringify({ targetUserId }),
@@ -337,7 +338,7 @@ export default function HomeGroupsView() {
   const handleRemoveMember = async (targetUserId: string) => {
     if (!selectedGroup || !user?.id) return;
     try {
-      const res = await fetch(
+      const res = await chatFetch(
         `${API_BASE_URL}/api/personal/groups/${selectedGroup.id}/participants/${targetUserId}`,
         {
           method: "DELETE",
@@ -363,7 +364,7 @@ export default function HomeGroupsView() {
       return;
     }
     try {
-      const res = await fetch(`${API_BASE_URL}/api/personal/groups/${selectedGroup.id}`, {
+      const res = await chatFetch(`${API_BASE_URL}/api/personal/groups/${selectedGroup.id}`, {
         method: "DELETE",
         headers: { "x-user-id": user.id },
       });
@@ -824,13 +825,13 @@ export default function HomeGroupsView() {
 
                 {/* Footer Controls: Leave or Delete */}
                 <div className="flex items-center justify-between pt-3 border-t border-[#383D47]">
-                  <button
+                  {!groupDetails.canDeleteGroup && <button
                     type="button"
                     onClick={() => handleRemoveMember(user?.id || "")}
                     className="flex items-center gap-1.5 text-xs text-[#A9ACB4] hover:text-[#B44A4A] transition-colors"
                   >
                     <LogOut className="h-3.5 w-3.5" /> Leave Group
-                  </button>
+                  </button>}
 
                   {groupDetails.canDeleteGroup && (
                     <button

@@ -2,6 +2,10 @@
 
 This document details the complete relational database schema, table structures, column definitions, constraints, indexing strategies, and data creation workflows for the **OMeet** platform.
 
+## Authentication sessions
+
+`auth_sessions` stores one row per issued session. The primary key is a SHA-256 digest of the opaque bearer token. The indexed `user_id` references `users.id` with cascading deletion. PostgreSQL sets `expires_at` to seven days after issuance. Logout deletes the row, and session issuance removes that user's expired rows. Backend startup creates the table and index.
+
 ---
 
 ## 1. Relational Entity Relationship Diagram (ERD)

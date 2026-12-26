@@ -693,6 +693,8 @@ Returns public profile for a user:
 
 ## Personal Chat & Personal Groups APIs
 
+Completed Google sign-in or onboarding returns a seven-day opaque `sessionToken`. Send it as `Authorization: Bearer <sessionToken>` for every personal route below, for `POST /api/friends/chat/:friendUserId`, and for `POST /api/users/logout`. Logout revokes that session and returns 204. Missing or expired sessions return 401. Opening a direct chat requires an accepted friendship. Conversation-specific routes check membership and return 404 when the conversation is unavailable to the caller.
+
 ### GET /api/personal/conversations
 Returns personal conversations for the home page People and Groups views, including friend DMs and personal groups with live unread message counts and last message previews.
 
@@ -712,10 +714,10 @@ Creates a personal group not bound to an organization (`organization_id = NULL`)
 Returns group metadata, member roster with roles (`OWNER`, `ADMIN`, `MEMBER`), and available friends who can be added.
 
 ### POST /api/personal/groups/:convId/participants
-Adds friends to a personal group.
+An owner or administrator can add a participant with the MEMBER role.
 
 ### DELETE /api/personal/groups/:convId/participants/:targetUserId
-Removes a member from a personal group or processes self-leave.
+Owners and administrators can remove other members. Members can leave. The creator retains membership until the group is deleted.
 
 ### DELETE /api/personal/groups/:convId
 Permanently deletes a personal group (creator only).

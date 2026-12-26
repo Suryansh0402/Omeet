@@ -69,7 +69,7 @@ function TopHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-18 shrink-0 items-center justify-between border-b border-[#E2E8F0] bg-white/80 backdrop-blur-md px-6 lg:px-8 text-[#1E293B]">
+    <header className="workspace-header sticky top-0 z-30 flex h-18 shrink-0 items-center justify-between border-b border-[#E2E8F0] bg-white/80 backdrop-blur-md px-3 sm:px-6 lg:px-8 text-[#1E293B]">
       <div className="flex items-center gap-3.5">
         <UserAvatar
           name={displayName}
@@ -81,13 +81,13 @@ function TopHeader() {
           {isHomePage ? (
             <>
               <p className="text-sm font-semibold tracking-tight text-[#1E293B]">
-                Good morning, {displayName}
+                {displayName}
               </p>
               <p className="text-xs text-[#64748B]">
                 {user?.username ? (
                   <span className="font-mono text-[#3B82F6] mr-1.5">@{user.username} ·</span>
                 ) : null}
-                Hope you have a productive day.
+                Workspace
               </p>
             </>
           ) : (

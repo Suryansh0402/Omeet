@@ -25,7 +25,8 @@ export const API = {
 
 import type { Organization, ActivityItem } from "../types/organization";
 
-const rawBaseUrl = ((import.meta.env.VITE_API_BASE_URL as string) || "https://omeet.onrender.com").trim();
+const rawBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim() || import.meta.env.VITE_API_URL?.trim() ||
+  (import.meta.env.DEV ? "http://localhost:5000" : "https://omeet.onrender.com");
 export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, "");
 
 /**

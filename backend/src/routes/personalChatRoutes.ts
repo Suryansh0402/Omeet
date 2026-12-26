@@ -1,7 +1,27 @@
+import { requireSession } from "../session";
 import { Router, Request, Response } from "express";
 import { query } from "../db";
 
 const router = Router();
+router.use(requireSession);
+
+router.param("convId", async (req, res, next, convId) => {
+  try {
+    const groupRoute = req.path.startsWith("/groups/");
+    const access = await query(
+      `SELECT cp.role, c.created_by FROM conversations c
+       JOIN conversation_participants cp ON cp.conversation_id = c.id
+       WHERE c.id = $1 AND cp.user_id = $2 AND c.organization_id IS NULL
+       AND (NOT $3::boolean OR c.type = 'GROUP')`,
+      [convId, res.locals.userId, groupRoute]
+    );
+    if (!access.rows.length) return res.status(404).json({ error: "Conversation unavailable." });
+    res.locals.membership = access.rows[0];
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 /**
  * GET /api/personal/conversations
@@ -9,7 +29,7 @@ const router = Router();
  */
 router.get("/conversations", async (req: Request, res: Response) => {
   try {
-    const userId = (req.headers["x-user-id"] as string) || (req.query.userId as string);
+    const userId = res.locals.userId;
     if (!userId) {
       return res.status(401).json({ error: "User ID required." });
     }
@@ -146,7 +166,7 @@ router.get("/conversations", async (req: Request, res: Response) => {
 router.get("/conversations/:convId/messages", async (req: Request, res: Response) => {
   try {
     const { convId } = req.params;
-    const userId = (req.headers["x-user-id"] as string) || (req.query.userId as string);
+    const userId = res.locals.userId;
 
     if (!userId) {
       return res.status(401).json({ error: "User ID required." });
@@ -351,7 +371,7 @@ router.get("/conversations/:convId/messages", async (req: Request, res: Response
 router.post("/conversations/:convId/messages", async (req: Request, res: Response) => {
   try {
     const { convId } = req.params;
-    const userId = (req.headers["x-user-id"] as string) || req.body.userId;
+    const userId = res.locals.userId;
     const { content, messageType = "TEXT", attachments = [] } = req.body;
 
     if (!userId) {
@@ -417,7 +437,7 @@ router.post("/conversations/:convId/messages", async (req: Request, res: Respons
 router.post("/conversations/:convId/read", async (req: Request, res: Response) => {
   try {
     const { convId } = req.params;
-    const userId = (req.headers["x-user-id"] as string) || req.body.userId;
+    const userId = res.locals.userId;
 
     if (!userId) {
       return res.status(401).json({ error: "User ID required." });
@@ -443,7 +463,7 @@ router.post("/conversations/:convId/read", async (req: Request, res: Response) =
  */
 router.post("/groups", async (req: Request, res: Response) => {
   try {
-    const userId = (req.headers["x-user-id"] as string) || req.body.userId;
+    const userId = res.locals.userId;
     const { name, topic, memberUserIds = [] } = req.body;
 
     if (!userId) {
@@ -513,7 +533,7 @@ router.post("/groups", async (req: Request, res: Response) => {
 router.get("/groups/:convId/details", async (req: Request, res: Response) => {
   try {
     const { convId } = req.params;
-    const userId = (req.headers["x-user-id"] as string) || (req.query.userId as string);
+    const userId = res.locals.userId;
 
     const convResult = await query(
       `SELECT c.id, c.type, c.name, c.topic, c.created_by, c.created_at, u.name AS creator_name
@@ -606,8 +626,11 @@ router.get("/groups/:convId/details", async (req: Request, res: Response) => {
 router.post("/groups/:convId/participants", async (req: Request, res: Response) => {
   try {
     const { convId } = req.params;
-    const userId = (req.headers["x-user-id"] as string) || req.body.userId;
-    const { targetUserId, role = "MEMBER" } = req.body;
+    const userId = res.locals.userId;
+    const { targetUserId } = req.body;
+    if (!["OWNER", "ADMIN"].includes(res.locals.membership.role)) {
+      return res.status(403).json({ error: "Group administrator required." });
+    }
 
     if (!targetUserId) {
       return res.status(400).json({ error: "Target user ID required." });
@@ -617,7 +640,7 @@ router.post("/groups/:convId/participants", async (req: Request, res: Response) 
       `INSERT INTO conversation_participants (conversation_id, user_id, role)
        VALUES ($1, $2, $3)
        ON CONFLICT (conversation_id, user_id) DO NOTHING;`,
-      [convId, targetUserId, role]
+      [convId, targetUserId, "MEMBER"]
     );
 
     const namesRes = await query(
@@ -654,8 +677,12 @@ router.post("/groups/:convId/participants", async (req: Request, res: Response) 
 router.delete("/groups/:convId/participants/:targetUserId", async (req: Request, res: Response) => {
   try {
     const { convId, targetUserId } = req.params;
-    const userId = (req.headers["x-user-id"] as string) || (req.query.userId as string);
+    const userId = res.locals.userId;
 
+    if (targetUserId === res.locals.membership.created_by ||
+        (targetUserId !== userId && !["OWNER", "ADMIN"].includes(res.locals.membership.role))) {
+      return res.status(403).json({ error: "Cannot remove this member." });
+    }
     await query("DELETE FROM conversation_participants WHERE conversation_id = $1 AND user_id = $2;", [
       convId,
       targetUserId,
@@ -696,7 +723,7 @@ router.delete("/groups/:convId/participants/:targetUserId", async (req: Request,
 router.delete("/groups/:convId", async (req: Request, res: Response) => {
   try {
     const { convId } = req.params;
-    const userId = (req.headers["x-user-id"] as string) || (req.query.userId as string);
+    const userId = res.locals.userId;
 
     const convResult = await query(
       "SELECT created_by FROM conversations WHERE id = $1 AND organization_id IS NULL AND type = 'GROUP';",

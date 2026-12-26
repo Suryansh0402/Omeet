@@ -1,5 +1,17 @@
 # Implementation Progress
 
+## Engineering work log
+
+### December 27, 2026 ? local changes pending release
+
+| Area | Work performed | Verification |
+| --- | --- | --- |
+| Hosting baseline | Matched the Vercel frontend and Render backend to the same GitHub repository and live commit `3485245`. | Frontend responded, Render reported healthy, and a read-only Neon query succeeded. |
+| Login and loading | Verified Google identity on the server, removed the local account fallback, preserved return links, and split workspace routes. | Production frontend build passed. Initial JS is 264.61 kB (83.77 kB gzip). |
+| Personal chat | Added expiring, revocable sessions, membership checks, group administration checks and friendship verification when opening direct chat. | Backend build and two automated regression tests passed using mocked database and Google verification. |
+
+Pending verification includes a real Google sign-in, a two-account chat flow against a staging database, logout and expiry, and browser interaction on mobile and desktop. Other API families still need an authorization review. The production deployment predates these changes.
+
 ## Completed
 
 - Dashboard layout
@@ -109,3 +121,26 @@
 - WebRTC signaling server integration for active meetings.
 
 
+
+### December 27, 2026 — database cleanup and regression tests
+
+- Completed the owner-authorized live Neon reset in a single transaction. Before cleanup, users contained one row and the other ten application tables were empty. After commit, all eleven tables returned zero rows. The schema was preserved.
+- Added ten automated HTTP regression cases covering organization creation and rollback, invitation responses, meeting codes and friendship validation. Backend build passed; the complete suite passed 12 of 12 tests.
+- Added the [reusable test catalog](TEST_CASES.md) with staging fixtures, acceptance criteria, teardown and a result template. Staging browser and multi-user cases await execution.
+
+### December 27, 2026 — test execution
+
+Both production builds and all 12 backend regression tests passed. Three preview routes and 30 assets matched the new build. A disposable local PostgreSQL instance passed schema initialization, organization creation, two-user group chat with pagination, and logout revocation. The instance shut down after testing. Browser discovery returned no available browser, so interactive acceptance results remain pending. See [test results and reproduction steps](TEST_CASES.md).
+
+### Frontend design and browser checks
+
+- Redesigned sign-in using pine green and warm ivory, serif headings, static arcs and shorter account copy. Revised dashboard navigation, meeting and organization actions, and removed the nonfunctional utility rail.
+- Removed the global desktop minimum width. Stacked the mobile header and made the primary navigation horizontally scrollable. Sign-in and dashboard both fit a 360 px viewport during browser checks.
+- Verified the production build, sign-in tab switching, reduced-motion behavior, and dashboard navigation in local headless Edge. Dashboard checks used isolated fixture data. Live OAuth completion and other authenticated screens were outside this visual check.
+
+### Release review and verification
+
+- Fixed inactive links in the profile sidebar. The dashboard and profile now share one typed navigation definition, and the URL controls the active dashboard section.
+- Moved session lookup and revocation SQL out of HTTP handlers. Render health responses include the deployed Git revision when available.
+- Both production builds passed. All 12 backend tests passed, plus disposable PostgreSQL checks for organization creation, paginated personal chat and logout. A mobile Edge fixture verified section selection, refresh and browser Back.
+- Scope: reviewed the changed session and navigation flows. The broader organization, meeting and friendship authorization review and full browser acceptance suite remain outstanding.

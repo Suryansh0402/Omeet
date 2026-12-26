@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- Added [reusable regression and acceptance tests](TEST_CASES.md) for account, organization, invitation, meeting and chat workflows.
+
+- Google sign-in and onboarding verify the Google credential. Personal chat now checks a server-issued session and conversation membership. Existing users sign in once after rollout.
+- Protected links retain their destination through login. The frontend loads workspace pages on demand and respects reduced-motion preferences for sign-in transitions.
+
 - **Append-Only Log Messaging Architecture & 20-Message Reverse Pagination**:
   - Implemented log-based monotonic sequence numbering (`conversations.last_seq` and `messages.seq`) using atomic CTEs.
   - Added reverse-cursor 20-message pagination (`GET /api/organizations/:id/conversations/:convId/messages?limit=20&beforeSeq=...`).
@@ -169,3 +174,7 @@ All notable changes to this project will be documented in this file.
 - Synchronized top navigation and route guards across all active pages.
 - Conditionally render the "Good morning" greeting in `TopHeader.tsx` only on the home page (`/`), displaying a "Home" button on other subpages.
 
+
+## Frontend design update
+
+The login and dashboard use pine accents, clearer navigation states and short, reduced-motion-aware transitions. The shared layout now adapts to narrow viewports.

@@ -1,5 +1,6 @@
+import { SESSION_KEY, SESSION_EXPIRED, revokeSession } from "../lib/chatSession";
 import { API_BASE_URL } from "../lib/api";
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 
 export interface AuthUser {
   id: string;
@@ -30,7 +31,7 @@ interface AuthContextType {
   user: AuthUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  loginWithGoogle: (account?: Partial<AuthUser>, isNewAccount?: boolean) => Promise<void>;
+  loginWithGoogle: (idToken: string) => Promise<void>;
   checkUsernameAvailable: (username: string) => boolean;
   completeOnboarding: (data: OnboardingPayload) => Promise<void>;
   logout: () => void;
@@ -57,12 +58,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  const pendingToken = useRef<string | null>(null);
+
   useEffect(() => {
     // Check if user is already logged in from localStorage
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
-        setUser(JSON.parse(stored));
+        const saved = JSON.parse(stored);
+        if (localStorage.getItem(SESSION_KEY) && saved?.isOnboarded && saved.id) setUser(saved);
       }
     } catch (e) {
       console.error("Failed to load auth state from storage", e);
@@ -71,141 +75,79 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  useEffect(() => {
+    const expire = () => {
+      localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(STORAGE_KEY);
+      setUser(null);
+    };
+    window.addEventListener(SESSION_EXPIRED, expire);
+    return () => window.removeEventListener(SESSION_EXPIRED, expire);
+  }, []);
+
   const checkUsernameAvailable = (username: string): boolean => {
     const normalized = username.trim().toLowerCase();
     if (!normalized || normalized.length < 3) return false;
     return !TAKEN_USERNAMES.has(normalized);
   };
 
-  const loginWithGoogle = async (account?: Partial<AuthUser>, isNewAccount = false) => {
+  const loginWithGoogle = async (idToken: string) => {
     setIsLoading(true);
-
-    const name = account?.name || "Google User";
-    const email = account?.email || "user@gmail.com";
-    const googleId = account?.googleId || `gid_${Date.now()}`;
-    const detectedTimezone =
-      Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-
-    let backendUser: AuthUser | null = null;
-
     try {
-      const response = await fetch(`${API_BASE_URL}/api/users/google-auth`, {
+      const response = await fetch(API_BASE_URL + "/api/users/google-auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          googleId,
-          email,
-          name,
-          avatarUrl: account?.avatarUrl,
-          isNewAccount,
-        }),
+        body: JSON.stringify({ idToken }),
+        signal: AbortSignal.timeout(60000),
       });
-
-      if (response.ok) {
-        const data = await response.json();
-        if (data.user) {
-          backendUser = data.user;
-        }
+      if (!response.ok) throw new Error("Sign-in failed");
+      const { user: account, sessionToken } = await response.json();
+      if (!account?.id) throw new Error("Missing account");
+      if (account.isOnboarded) {
+        if (!sessionToken) throw new Error("Missing session");
+        localStorage.setItem(SESSION_KEY, sessionToken);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(account));
       }
-    } catch (err) {
-      console.warn("Backend google-auth unreachable, using local state:", err);
+      pendingToken.current = account.isOnboarded ? null : idToken;
+      setUser(account);
+    } finally {
+      setIsLoading(false);
     }
-
-    const selectedAccount: AuthUser = backendUser || {
-      id: account?.id || `user_google_${Date.now()}`,
-      googleId,
-      name,
-      email,
-      username: isNewAccount ? "" : account?.username || "",
-      avatarUrl:
-        account?.avatarUrl ||
-        `https://ui-avatars.com/api/?name=${encodeURIComponent(
-          name
-        )}&background=2563eb&color=ffffff&bold=true`,
-      initials: name
-        .split(" ")
-        .map((n) => n[0])
-        .join("")
-        .slice(0, 2)
-        .toUpperCase(),
-      phone: account?.phone || "",
-      bio: account?.bio || "",
-      timezone: account?.timezone || detectedTimezone,
-      isOnboarded: isNewAccount ? false : (account?.isOnboarded ?? false),
-    };
-
-    setUser(selectedAccount);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(selectedAccount));
-    setIsLoading(false);
   };
 
   const completeOnboarding = async (data: OnboardingPayload) => {
     setIsLoading(true);
-
-    const cleanUsername = data.username.trim().toLowerCase();
-    const cleanName = data.name.trim();
-    const fullPhone = data.phone?.trim();
-    const cleanBio = data.bio?.trim();
-
-    let savedUserData: any = null;
-
-    // Persist to Neon cloud PostgreSQL via our backend API
-    const response = await fetch(`${API_BASE_URL}/api/users/onboard`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        googleId: user?.googleId || `gid_${Date.now()}`,
-        email: user?.email || "user@gmail.com",
-        username: cleanUsername,
-        name: cleanName,
-        avatarUrl: data.avatarUrl,
-        phone: fullPhone,
-        bio: cleanBio,
-        gender: data.gender,
-        timezone: data.timezone,
-      }),
-    });
-
-    if (!response.ok) {
-      const errData = await response.json().catch(() => ({}));
-      throw new Error(errData.error || errData.message || "Failed to save profile to server. Please try again.");
+    try {
+      const response = await fetch(API_BASE_URL + "/api/users/onboard", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...data,
+          username: data.username.trim().toLowerCase(),
+          name: data.name.trim(),
+          phone: data.phone?.trim(),
+          bio: data.bio?.trim(),
+          idToken: pendingToken.current,
+        }),
+        signal: AbortSignal.timeout(60000),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.user?.isOnboarded) {
+        throw new Error(result.error || "Could not save profile. Please retry.");
+      }
+      if (!result.sessionToken) throw new Error("Please sign in again.");
+      localStorage.setItem(SESSION_KEY, result.sessionToken);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(result.user));
+      pendingToken.current = null;
+      setUser(result.user);
+    } finally {
+      setIsLoading(false);
     }
-
-    const json = await response.json();
-    savedUserData = json.user;
-
-    const updatedUser: AuthUser = {
-      ...(user || {
-        id: `user_${Date.now()}`,
-        googleId: `gid_${Date.now()}`,
-        email: "user@gmail.com",
-      }),
-      id: savedUserData?.id || user?.id || `user_${Date.now()}`,
-      name: cleanName,
-      username: cleanUsername,
-      avatarUrl: data.avatarUrl,
-      initials: cleanName
-        .split(" ")
-        .map((n) => n[0])
-        .join("")
-        .slice(0, 2)
-        .toUpperCase(),
-      phone: fullPhone,
-      bio: cleanBio,
-      gender: data.gender,
-      timezone: data.timezone,
-      isOnboarded: true,
-    };
-
-    // Register this username so it becomes taken in local memory session
-    TAKEN_USERNAMES.add(updatedUser.username);
-
-    setUser(updatedUser);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedUser));
-    setIsLoading(false);
   };
 
   const logout = () => {
+    revokeSession();
+    pendingToken.current = null;
     setUser(null);
     localStorage.removeItem(STORAGE_KEY);
   };

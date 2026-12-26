@@ -34,7 +34,7 @@ app.use("/api/personal", personalChatRoutes);
 
 // Health check endpoint
 app.get("/api/health", (req, res) => {
-  res.json({ status: "healthy", service: "OMeet Backend", timestamp: new Date().toISOString() });
+  res.json({ status: "healthy", service: "OMeet Backend", revision: process.env.RENDER_GIT_COMMIT, timestamp: new Date().toISOString() });
 });
 
 // Boot server and auto-initialize Neon database

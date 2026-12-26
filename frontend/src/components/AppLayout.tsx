@@ -10,12 +10,12 @@ interface AppLayoutProps {
 
 function AppLayout({ children, leftRail, rightRail, contentClassName }: AppLayoutProps) {
   return (
-    <main className="flex min-h-screen flex-col bg-transparent text-[#1E293B]">
+    <main className="workspace-shell flex min-h-screen flex-col text-[#1E293B]">
       <TopHeader />
 
-      <section className="flex min-h-0 flex-1 gap-4 p-4 lg:p-5" aria-label="Workspace area">
+      <section className="workspace-grid flex min-h-0 flex-1 gap-4 p-4 lg:p-5" aria-label="Workspace area">
         {leftRail && (
-          <aside className="w-56 shrink-0 rounded-[8px] border border-[#E2E8F0] bg-white/90 backdrop-blur-sm p-3 text-[#1E293B] shadow-xs">
+          <aside className="workspace-navigation w-56 shrink-0 rounded-[8px] border border-[#E2E8F0] bg-white/90 backdrop-blur-sm p-3 text-[#1E293B] shadow-xs">
             {leftRail}
           </aside>
         )}

@@ -1,17 +1,19 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
-import OrgWorkspaceLayout from "./components/organization/OrgWorkspaceLayout";
-import Dashboard from "./pages/Dashboard";
-import CreateOrganization from "./pages/CreateOrganization";
-import PublicProfilePage from "./pages/PublicProfilePage";
-import InvitationPage from "./pages/InvitationPage";
-import InvitationPreviewPage from "./pages/InvitationPreviewPage";
-import InviteToOrganization from "./pages/InviteToOrganization";
-import MeetingRoomPage from "./pages/MeetingRoomPage";
 import LoginPage from "./pages/LoginPage";
-import OrgPublicProfilePage from "./pages/OrgPublicProfilePage";
+
+const OrgWorkspaceLayout = lazy(() => import("./components/organization/OrgWorkspaceLayout"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const CreateOrganization = lazy(() => import("./pages/CreateOrganization"));
+const PublicProfilePage = lazy(() => import("./pages/PublicProfilePage"));
+const InvitationPage = lazy(() => import("./pages/InvitationPage"));
+const InvitationPreviewPage = lazy(() => import("./pages/InvitationPreviewPage"));
+const InviteToOrganization = lazy(() => import("./pages/InviteToOrganization"));
+const MeetingRoomPage = lazy(() => import("./pages/MeetingRoomPage"));
+const OrgPublicProfilePage = lazy(() => import("./pages/OrgPublicProfilePage"));
 
 const GOOGLE_CLIENT_ID =
   import.meta.env.VITE_GOOGLE_CLIENT_ID ||
@@ -30,6 +32,7 @@ function App() {
     <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
       <AuthProvider>
         <BrowserRouter>
+          <Suspense fallback={<div role="status" className="grid min-h-screen place-items-center">Loading workspace?</div>}>
           <Routes>
             {/* Public Authentication Route */}
             <Route path="/login" element={<LoginPage />} />
@@ -119,6 +122,7 @@ function App() {
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </AuthProvider>
   </GoogleOAuthProvider>

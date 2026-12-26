@@ -228,13 +228,6 @@ function PublicProfilePage() {
     }
   };
 
-  const primaryNavItems = [
-    { id: "dashboard", label: "Dashboard", icon: "◉" },
-    { id: "organizations", label: "Organizations", icon: "◌" },
-    { id: "meetings", label: "Meetings", icon: "◌" },
-    { id: "people", label: "People", icon: "◌" },
-    { id: "notifications", label: "Notifications", icon: "◌" },
-  ];
 
   const isOwnProfile = Boolean(currentUser?.id && profile?.id && currentUser.id === profile.id);
 
@@ -245,7 +238,7 @@ function PublicProfilePage() {
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-500">Primary</p>
             <div className="mt-3">
-              <SidebarNav items={primaryNavItems} title="Primary navigation" />
+              <SidebarNav />
             </div>
           </div>
         </div>

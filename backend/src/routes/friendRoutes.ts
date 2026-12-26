@@ -1,3 +1,4 @@
+import { requireSession } from "../session";
 import { Router, Request, Response } from "express";
 import { query } from "../db";
 
@@ -218,15 +219,21 @@ router.post("/requests/:id/respond", async (req: Request, res: Response) => {
  * POST /api/friends/chat/:friendUserId
  * Retrieves or initializes a personal 1-on-1 direct conversation with a friend
  */
-router.post("/chat/:friendUserId", async (req: Request, res: Response) => {
+router.post("/chat/:friendUserId", requireSession, async (req: Request, res: Response) => {
   try {
-    const userId = (req.headers["x-user-id"] as string) || req.body.userId;
+    const userId = res.locals.userId;
     const { friendUserId } = req.params;
 
     if (!userId) {
       return res.status(401).json({ error: "User ID required." });
     }
 
+    const friendship = await query(
+      `SELECT 1 FROM friendships WHERE status = 'ACCEPTED' AND
+       ((sender_user_id = $1 AND receiver_user_id = $2) OR (sender_user_id = $2 AND receiver_user_id = $1))`,
+      [userId, friendUserId]
+    );
+    if (!friendship.rows.length) return res.status(403).json({ error: "Accepted friendship required." });
     // Check if a direct personal conversation already exists between both users
     const existing = await query(
       `SELECT c.id
