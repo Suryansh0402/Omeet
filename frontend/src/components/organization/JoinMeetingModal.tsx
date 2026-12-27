@@ -1,7 +1,8 @@
+import { chatFetch } from "../../lib/chatSession";
 import { API_BASE_URL } from "../../lib/api";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
+
 import { 
   Video, 
   X, 
@@ -21,7 +22,7 @@ interface JoinMeetingModalProps {
 }
 
 function JoinMeetingModal({ isOpen, onClose, organizationId }: JoinMeetingModalProps) {
-  const { user } = useAuth();
+
   const navigate = useNavigate();
   const [code, setCode] = useState("");
   const [isVerifying, setIsVerifying] = useState(false);
@@ -59,17 +60,7 @@ function JoinMeetingModal({ isOpen, onClose, organizationId }: JoinMeetingModalP
       setError(null);
       setRestrictedInfo(null);
 
-      const res = await fetch(`${API_BASE_URL}/api/meetings/join`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-user-id": user?.id || "",
-        },
-        body: JSON.stringify({
-          meetingCode: sanitized,
-          userId: user?.id || null,
-        }),
-      });
+      const res = await chatFetch(API_BASE_URL + "/api/conference/" + encodeURIComponent(sanitized));
 
       const data = await res.json();
 
@@ -99,7 +90,7 @@ function JoinMeetingModal({ isOpen, onClose, organizationId }: JoinMeetingModalP
 
       // Success! Close modal and navigate to meeting room
       onClose();
-      navigate(`/meeting/${data.meeting.meetingCode}`, { state: { fromOrgId: organizationId, fromTab: "Meetings" } });
+      navigate(`/meeting/${data.code}`, { state: { fromOrgId: organizationId, fromTab: "Meetings" } });
     } catch (err: any) {
       console.error("Join meeting error:", err);
       setError("Unable to connect to meeting service. Please check your connection.");

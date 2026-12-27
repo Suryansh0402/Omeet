@@ -1,3 +1,5 @@
+import { createServer } from "node:http";
+import { conferenceRoutes, attachConference } from "./conference";
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -12,6 +14,8 @@ import { initializeDatabase } from "./db/init";
 dotenv.config();
 
 const app = express();
+const server = createServer(app);
+app.set("conference", attachConference(server));
 const PORT = process.env.PORT || 5000;
 
 app.use(cors({ origin: "*" }));
@@ -22,6 +26,8 @@ app.use((req, res, next) => {
   req.url = req.url.replace(/\/{2,}/g, "/");
   next();
 });
+
+app.use("/api/conference", conferenceRoutes);
 
 // API Routes
 app.use("/api/users", userRoutes);
@@ -43,7 +49,7 @@ async function startServer() {
     // Automatically ensures tables and indexes exist in Neon cloud PostgreSQL
     await initializeDatabase();
 
-    app.listen(PORT, () => {
+    server.listen(PORT, () => {
       console.log(`========================================`);
       console.log(`🚀 OMeet Backend listening on http://localhost:${PORT}`);
       console.log(`🐘 Connected to Neon Cloud PostgreSQL`);

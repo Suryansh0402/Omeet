@@ -1,3 +1,4 @@
+import { requireSession } from "../session";
 import { Router, Request, Response } from "express";
 import { pool, query } from "../db";
 import { autoCleanExpiredMeetings } from "./meetingRoutes";
@@ -1185,10 +1186,17 @@ router.get("/:id/meetings", async (req: Request, res: Response) => {
  * POST /api/organizations/:id/meetings
  * Schedules or starts a new meeting
  */
-router.post("/:id/meetings", async (req: Request, res: Response) => {
+router.post("/:id/meetings", requireSession, async (req: Request, res: Response) => {
   try {
     const orgId = req.params.id;
-    const { title, meetingType, scheduledAt, scope, participantUserIds, conversationId, userId, isHierarchical } = req.body;
+    const { title, meetingType, scheduledAt, scope, participantUserIds, conversationId, isHierarchical } = req.body;
+    const userId = res.locals.userId;
+    const membership = await query("SELECT 1 FROM organization_employees WHERE organization_id=$1 AND user_id=$2 AND status='ACTIVE'", [orgId, userId]);
+    if (!membership.rowCount) return res.status(403).json({error:"Active organization membership required."});
+    if (conversationId) {
+      const channel = await query("SELECT 1 FROM conversations WHERE id=$1 AND organization_id=$2", [conversationId, orgId]);
+      if (!channel.rowCount) return res.status(400).json({error:"Choose a channel in this organization."});
+    }
 
     if (!title || !title.trim()) {
       return res.status(400).json({ error: "Meeting title is required." });

@@ -178,3 +178,7 @@ All notable changes to this project will be documented in this file.
 ## Frontend design update
 
 The login and dashboard use pine accents, clearer navigation states and short, reduced-motion-aware transitions. The shared layout now adapts to narrow viewports.
+
+## Conferencing
+
+Meeting links now open a device lobby. Joined users can exchange audio, video, a shared screen and room chat. Hosts can end the meeting for everyone.

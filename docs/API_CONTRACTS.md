@@ -722,3 +722,11 @@ Owners and administrators can remove other members. Members can leave. The creat
 ### DELETE /api/personal/groups/:convId
 Permanently deletes a personal group (creator only).
 
+
+## Conference lobby and signaling
+
+Signed-in users can open /meet to enter a code or /meeting/:meetingCode to preview devices. The lobby requests GET /api/conference/:code with a session bearer token. A successful response includes title, canonical code, host flag and ICE configuration. An unavailable room returns 404 and an ended room returns 410. This lookup does not join the caller.
+
+Joining opens an authenticated Socket.IO connection with code and token in the handshake auth payload. Public meetings require an OMeet session. Organization meetings require active membership, and custom meetings additionally require a matching invitation or host identity. SDP and ICE are routed only between connected members of the same room. Media travels over WebRTC. Room chat is transient. A room accepts up to six simultaneous connections on one backend instance.
+
+Production networks that block direct media need a TURN relay. Set TURN_URL and TURN_SHARED_SECRET on the backend for a relay supporting time-limited shared-secret credentials. The lobby issues credentials valid for four hours. Without those settings clients use STUN and direct connections. Scaling signaling across backend instances requires shared presence and a Socket.IO adapter.

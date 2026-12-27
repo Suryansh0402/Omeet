@@ -12,6 +12,7 @@ const PublicProfilePage = lazy(() => import("./pages/PublicProfilePage"));
 const InvitationPage = lazy(() => import("./pages/InvitationPage"));
 const InvitationPreviewPage = lazy(() => import("./pages/InvitationPreviewPage"));
 const InviteToOrganization = lazy(() => import("./pages/InviteToOrganization"));
+const JoinMeetingPage = lazy(() => import("./pages/JoinMeetingPage"));
 const MeetingRoomPage = lazy(() => import("./pages/MeetingRoomPage"));
 const OrgPublicProfilePage = lazy(() => import("./pages/OrgPublicProfilePage"));
 
@@ -94,6 +95,7 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="/meet" element={<ProtectedRoute><JoinMeetingPage /></ProtectedRoute>} />
           <Route
             path="/meeting/:meetingCode"
             element={

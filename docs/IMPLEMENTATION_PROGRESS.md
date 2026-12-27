@@ -144,3 +144,13 @@ Both production builds and all 12 backend regression tests passed. Three preview
 - Moved session lookup and revocation SQL out of HTTP handlers. Render health responses include the deployed Git revision when available.
 - Both production builds passed. All 12 backend tests passed, plus disposable PostgreSQL checks for organization creation, paginated personal chat and logout. A mobile Edge fixture verified section selection, refresh and browser Back.
 - Scope: reviewed the changed session and navigation flows. The broader organization, meeting and friendship authorization review and full browser acceptance suite remain outstanding.
+
+### Production verification for cbaf450
+
+GitHub Actions run 52005199573 completed successfully for both frontend and backend. Vercel reported a successful deployment for the commit. The production login page served the redesigned bundle. The Render health endpoint returned healthy and revision cbaf450aeff11b470e37d8ec8596007ec903f8a0.
+
+### Meeting room implementation
+
+- Replaced simulated media and browser-local chat with an opt-in device lobby, scoped Socket.IO signaling, six-connection WebRTC rooms, transient shared chat, screen sharing, and host-controlled ending.
+- Added /meet, a read-only authenticated lobby API, and optional server-issued TURN credentials. Kept existing meeting links.
+- Ran local production builds, 12 regression tests and a disposable PostgreSQL two-browser call with synthetic media. Live network traversal and real hardware remain separate acceptance checks.

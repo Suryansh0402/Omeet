@@ -1,3 +1,5 @@
+import { findAccessibleMeeting } from "../conference";
+import { requireSession } from "../session";
 import { Router, Request, Response } from "express";
 import { query } from "../db";
 
@@ -57,10 +59,11 @@ export async function autoCleanExpiredMeetings(organizationId?: string): Promise
  * - If meeting belongs to an organization, caller MUST be an active member of that organization.
  * - If meeting is public (organization_id IS NULL), any user can join.
  */
-router.get("/:meetingCode", async (req: Request, res: Response) => {
+router.get("/:meetingCode", requireSession, async (req: Request, res: Response) => {
   try {
     const { meetingCode } = req.params;
-    const userId = (req.query.userId as string) || (req.headers["x-user-id"] as string) || "";
+    const userId = res.locals.userId;
+    if (!await findAccessibleMeeting(String(meetingCode),userId)) return res.status(404).json({error:"Meeting unavailable."});
 
     // Execute auto-clean rules before resolving
     await autoCleanExpiredMeetings();
@@ -277,10 +280,10 @@ router.get("/:meetingCode", async (req: Request, res: Response) => {
  * POST /api/meetings/:meetingCode/end
  * Meeting creator / host ends the meeting for all participants.
  */
-router.post("/:meetingCode/end", async (req: Request, res: Response) => {
+router.post("/:meetingCode/end", requireSession, async (req: Request, res: Response) => {
   try {
     const { meetingCode } = req.params;
-    const { userId } = req.body;
+    const userId = res.locals.userId;
 
     if (!userId) {
       return res.status(401).json({ error: "Host user ID is required." });
@@ -325,6 +328,9 @@ router.post("/:meetingCode/end", async (req: Request, res: Response) => {
       [meeting.id]
     );
 
+    const conference = req.app.get("conference");
+    conference?.to(meeting.id).emit("closed", "The host ended this meeting.");
+    conference?.in(meeting.id).disconnectSockets(true);
     return res.status(200).json({ success: true, message: "Meeting ended for all participants." });
   } catch (error) {
     console.error("Failed to end meeting for all:", error);
@@ -336,10 +342,10 @@ router.post("/:meetingCode/end", async (req: Request, res: Response) => {
  * POST /api/meetings/:meetingCode/leave
  * Participant leaves the meeting room (sets left_at).
  */
-router.post("/:meetingCode/leave", async (req: Request, res: Response) => {
+router.post("/:meetingCode/leave", requireSession, async (req: Request, res: Response) => {
   try {
     const { meetingCode } = req.params;
-    const { userId } = req.body;
+    const userId = res.locals.userId;
 
     if (!userId) {
       return res.status(401).json({ error: "User ID is required." });
@@ -385,14 +391,21 @@ router.post("/:meetingCode/leave", async (req: Request, res: Response) => {
  * Verifies code, checks organization membership permissions, registers participant,
  * and returns meeting details to caller.
  */
-router.post("/join", async (req: Request, res: Response) => {
-  try {
-    const { meetingCode, userId } = req.body;
+router.post("/join", (req, res, next) => {
+    const meetingCode = req.body?.meetingCode;
 
     if (!meetingCode || typeof meetingCode !== "string" || !meetingCode.trim()) {
       return res.status(400).json({ error: "Please enter a valid meeting code." });
     }
 
+    next();
+}, requireSession, async (req: Request, res: Response) => {
+  try {
+    const meetingCode = req.body.meetingCode;
+    const userId = res.locals.userId;
+    const accessible = await findAccessibleMeeting(meetingCode,userId);
+    if (!accessible) return res.status(404).json({error:"Meeting unavailable."});
+    if (accessible.status === "ENDED") return res.status(410).json({error:"Meeting ended."});
     const rawCode = meetingCode.toUpperCase().trim();
     let normalizedCode = rawCode;
     if (!normalizedCode.startsWith("OM-") && normalizedCode.length > 0) {
@@ -524,17 +537,17 @@ router.post("/join", async (req: Request, res: Response) => {
  * POST /api/meetings/public
  * Creates an open non-hierarchical meeting without organization binding (Instant or Scheduled)
  */
-router.post("/public", async (req: Request, res: Response) => {
+router.post("/public", requireSession, async (req: Request, res: Response) => {
   try {
     const { 
       title, 
-      userId, 
       meetingCode: customCode, 
       participantUserIds,
       meetingType = "INSTANT",
       scheduledAt
     } = req.body;
 
+    const userId = res.locals.userId;
     if (!title || !title.trim()) {
       return res.status(400).json({ error: "Meeting title is required." });
     }

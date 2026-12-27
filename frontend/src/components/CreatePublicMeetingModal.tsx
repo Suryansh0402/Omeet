@@ -1,3 +1,4 @@
+import { chatFetch } from "../lib/chatSession";
 import { API_BASE_URL } from "../lib/api";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -160,7 +161,7 @@ function CreatePublicMeetingModal({ isOpen, onClose }: CreatePublicMeetingModalP
       setIsSubmitting(true);
       setError(null);
 
-      const res = await fetch(`${API_BASE_URL}/api/meetings/public`, {
+      const res = await chatFetch(`${API_BASE_URL}/api/meetings/public`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

@@ -55,3 +55,7 @@ To repeat the database smoke test from the repository root in PowerShell, first 
     npm install --prefix "$env:TEMP/omeet-qa-postgres" embedded-postgres@19.0.0-beta.20
     $env:NODE_PATH = "$env:TEMP/omeet-qa-postgres/node_modules"
     node backend/qa/postgres-smoke.cjs
+
+## Conference browser integration test
+
+Build both projects and point the QA frontend build at http://localhost:5000. Run backend/qa/conference-smoke.cjs with embedded-postgres and playwright-core available through NODE_PATH and Edge installed (QA_BROWSER can select another installed Chromium channel). Use free local ports 5000 and 55438. The runner uses an isolated PostgreSQL cluster and independent browser sessions with synthetic devices. It verifies anonymous lobby rejection, restricted access, host-only ending, bidirectional inbound audio and decoded video, real microphone mute, cross-browser chat, meeting closure and rejected re-entry. It does not exercise TURN traversal, physical devices or screen-picker interaction.

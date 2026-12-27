@@ -1,17 +1,17 @@
 import { useState } from "react";
-import JoinMeetingModal from "./organization/JoinMeetingModal";
+import { Link } from "react-router-dom";
 import CreatePublicMeetingModal from "./CreatePublicMeetingModal";
 import { Video, ArrowUpRight, Plus } from "lucide-react";
 
 function MeetSection() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
+
 
   return (
     <section className="space-y-3">
       <div>
         <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">Meetings</p>
-        <h2 className="text-base font-bold text-[#1E293B]">Launch a Space for Collaboration</h2>
+        <h2 className="text-base font-bold text-[#1E293B]">Meet with your team</h2>
       </div>
 
       <div className="grid gap-3.5 sm:grid-cols-2">
@@ -22,7 +22,7 @@ function MeetSection() {
             </div>
             <h3 className="mt-3.5 text-sm font-semibold text-[#1E293B]">Create Meeting</h3>
             <p className="mt-1.5 text-xs leading-relaxed text-[#475569]">
-              Start an instant or scheduled meeting with high-definition audio and video.
+              Start a call now or schedule a time to meet.
             </p>
           </div>
           <button
@@ -45,13 +45,11 @@ function MeetSection() {
               Connect to an active session instantly using a meeting code or invitation URL.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setIsJoinModalOpen(true)}
+          <Link to="/meet"
             className="mt-5 inline-flex items-center justify-center gap-1.5 rounded-[6px] border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] px-3.5 py-2 text-xs font-medium text-[#1E293B] transition-all shadow-2xs"
           >
             Join with Code
-          </button>
+          </Link>
         </article>
       </div>
 
@@ -60,10 +58,7 @@ function MeetSection() {
         onClose={() => setIsCreateModalOpen(false)}
       />
 
-      <JoinMeetingModal
-        isOpen={isJoinModalOpen}
-        onClose={() => setIsJoinModalOpen(false)}
-      />
+
     </section>
   );
 }

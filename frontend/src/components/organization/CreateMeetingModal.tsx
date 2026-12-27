@@ -1,3 +1,4 @@
+import { chatFetch } from "../../lib/chatSession";
 import { API_BASE_URL } from "../../lib/api";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -172,7 +173,7 @@ function CreateMeetingModal({
         scheduledAt = combined.toISOString();
       }
 
-      const res = await fetch(`${API_BASE_URL}/api/organizations/${organizationId}/meetings`, {
+      const res = await chatFetch(`${API_BASE_URL}/api/organizations/${organizationId}/meetings`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

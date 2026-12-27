@@ -15,7 +15,7 @@ export async function revokeSession(tokenHash: string) {
   await query("DELETE FROM auth_sessions WHERE token_hash = $1", [tokenHash]);
 }
 
-async function findSession(token: string) {
+export async function findSession(token: string) {
   const tokenHash = digest(token);
   const result = await query(
     "SELECT user_id FROM auth_sessions WHERE token_hash = $1 AND expires_at > NOW()",
